@@ -15,7 +15,7 @@
 </defs></svg>
 <aside class="nav">
 <h1>Pulley Shaft<br>Analysis</h1>
-<a href="#inputs">Inputs</a><a href="#dash">Results dashboard</a><a href="#layoutS">Shaft layout</a><a href="#fbdS">Free body diagrams</a><a href="#calcS">Calculations</a><a href="#diagS">Diagrams</a><a href="#cutS">Section cuts</a>
+<a href="#inputs">Inputs</a><a href="#dash">Results dashboard</a><a href="#layoutS">Shaft layout</a><a href="#fbdS">Free body diagrams</a><a href="#critS">Critical points</a><a href="#calcS">Calculations</a><a href="#diagS">Diagrams</a><a href="#cutS">Section cuts</a>
 </aside>
 <main>
 <section id="inputs" class="panel">
@@ -37,23 +37,20 @@
 <p class="muted">φ is measured from the vertical (downward on the shaft) toward the horizontal plane. φ = 0 pulls straight down; φ = 90 pulls fully horizontal.</p>
 <label>Rotation<select id="rot"><option>CW</option><option>CCW</option></select><i>view from coupling</i></label></fieldset>
 <fieldset><legend>Material (user input)</legend>
-<label>Preset<select id="mat"><option value="">Select…</option><option value="steel">Steel</option><option value="aluminum">Aluminum</option><option value="custom">Custom</option></select></label>
+<label class="wide">Material (alloy and temper)<select id="mat"><option value="">Select…</option>
+<optgroup label="Steel"><option value="steel-a36">ASTM A36 structural steel</option><option value="steel-1018">AISI 1018 cold-drawn steel</option><option value="steel-1045">AISI 1045 hot-rolled steel</option><option value="steel-4140">AISI 4140 annealed steel</option></optgroup>
+<optgroup label="Aluminum"><option value="al-6061t6">Aluminum 6061-T6</option><option value="al-6063t6">Aluminum 6063-T6</option><option value="al-5052h32">Aluminum 5052-H32</option><option value="al-2024t3">Aluminum 2024-T3</option><option value="al-7075t6">Aluminum 7075-T6</option></optgroup>
+<option value="custom">Custom (enter values)</option></select></label>
 <label>Young's modulus E<input id="E" type="number" step="any"><i>GPa</i></label>
 <label>Shear modulus G<input id="G" type="number" step="any"><i>GPa</i></label>
 <label>Yield strength Sy<input id="Sy" type="number" step="any"><i>MPa</i></label>
 <label>Required FOS (optional)<input id="req" type="number" step="any"><i>–</i></label>
-<p class="muted">Presets are typical handbook values (mild steel; aluminum 6061-T6). Verify against your material certificate. Blank required FOS means pass = FOS ≥ 1.</p></fieldset>
+<p class="muted">Each preset names the exact alloy and temper and fills typical handbook values for E, G and Sy. Verify against your material certificate. Blank required FOS means pass = FOS ≥ 1.</p></fieldset>
 </div>
 </section>
 <section id="dashS"><h2>Results dashboard</h2><div id="dash" class="cards"></div></section>
 <section id="layoutS" class="panel"><h2>Shaft layout</h2><div id="layout"></div></section>
 <section id="fbdS" class="panel"><h2>Free body diagrams</h2><div id="fbd" class="grid2"></div></section>
+<section id="critS" class="panel"><h2>Critical sections and points</h2><div id="crit"></div></section>
 <section id="calcS"><h2>Calculations</h2><div id="calcs"></div></section>
-<section id="diagS" class="panel"><h2>Shear, moment, torque and deflection diagrams</h2><div class="grid2"><div id="g1"></div><div id="g2"></div><div id="g3"></div><div id="g4"></div><div id="g5"></div><div id="g6"></div><div id="g7"></div></div></section>
-<section id="cutS" class="panel"><h2>Section cuts</h2>
-<label class="slider">Position x <input id="sx" type="range" min="0" max="400" step="1" value="100"> <b id="sxv"></b></label>
-<div id="cutOut"></div></section>
-</main>
-<script src="script.js"></script>
-</body>
-</html>
+<section id="diagS" class="panel"><h2>Shear, moment, torque and deflection diagrams</h2><div class="grid2"><div id="g1"></div><div id="g2"></div><div id="g3"></div><div id="g4"></div><div
