@@ -38,6 +38,7 @@ function model(p){
   m.Tf=x=>x<a?p.Tm:p.Tm-m.Tp;
   return m;
 }
+function pr(s,t){const h=Math.sqrt((s/2)**2+t*t);return{s1:s/2+h,s2:s/2-h,tm:h,th:0.5*Math.atan2(2*t,s)*180/Math.PI};}
 function defl(M,EI,xs){
   const n=xs.length,h=xs[1]-xs[0],k=M.map(v=>v/EI),s=[0],y=[0];
   for(let i=1;i<n;i++)s[i]=s[i-1]+(k[i]+k[i-1])/2*h;
@@ -66,10 +67,10 @@ function update(){
       const V=left?Math.hypot(m.RAv,m.RAh):Math.hypot(m.RAv-m.Pv,m.RAh-m.Ph);
       const Tq=left?p.Tm:p.Tm-m.Tp,s=M/m.Z,tT=Math.abs(Tq)*m.d/(2*m.J),tV=4*V/(3*m.A);
       const vmA=Math.sqrt(s*s+3*tT*tT),vmB=Math.sqrt(3)*(tT+tV);
-      return{x,left,M,V,Tq,s,tT,tV,vmA,vmB,vm:Math.max(vmA,vmB),pt:vmA>=vmB?'A':'B',tr:Math.max(Math.sqrt(s*s+4*tT*tT),2*(tT+tV))};
+      return{x,left,M,V,Tq,s,tT,tV,vmA,vmB,vm:Math.max(vmA,vmB),pt:vmA>=vmB?'A':'B',prA:pr(s,tT),prB:pr(0,tT+tV),tr:Math.max(Math.sqrt(s*s+4*tT*tT),2*(tT+tV))};
     };
     const S=xs.map(x=>st(x,x<m.a));S.push(st(m.a,true));
-    R.crit=S.reduce((b,v)=>v.vm>b.vm?v:b);R.vm=R.crit.vm;R.xvm=R.crit.x;R.tr=Math.max(...S.map(v=>v.tr));
+    R.crit=S.reduce((b,v)=>v.vm>b.vm?v:b);R.vm=R.crit.vm;R.xvm=R.crit.x;R.tr=Math.max(...S.map(v=>v.tr));R.s1=Math.max(...S.map(v=>Math.max(v.prA.s1,v.prB.s1)));R.s2=Math.min(...S.map(v=>Math.min(v.prA.s2,v.prB.s2)));
     if(p.Sy!==null){R.fos=R.vm>0?p.Sy*1e6/R.vm:Infinity;R.fosT=R.tr>0?p.Sy*1e6/R.tr:Infinity;}
   }
   if(m.load&&p.E!==null){const EI=p.E*1e9*m.I;R.yv=defl(R.Mv,EI,xs);R.yh=defl(R.Mh,EI,xs);R.yr=R.yv.map((v,i)=>Math.hypot(v,R.yh[i]));R.ymax=Math.max(...R.yr);R.xy=xs[R.yr.indexOf(R.ymax)];}
@@ -102,6 +103,10 @@ function dash(p,m,R){
   h+=card('Max torsional shear',R.tau!==undefined?f(R.tau/1e6):null,'MPa',R.tau!==undefined?`τT = T·d/(2J) = ${f(R.Tmax)} × ${f(m.d)} / (2 × ${f(m.J)})`:'',MT);
   h+=card('Max transverse shear',m.load?f(R.tauV/1e6):null,'MPa',m.load?`τV = 4V/(3A) = 4 × ${f(R.Vmax)} / (3 × ${f(m.A)})`:'',ML);
   h+=card('Max von Mises stress',c?f(R.vm/1e6):null,'MPa',c?(c.pt==='A'?`σvm = √(σ² + 3τ²) = √(${f(c.s/1e6)}² + 3 × ${f(c.tT/1e6)}²)`:`σvm = √3·(τT + τV) = √3 × (${f(c.tT/1e6)} + ${f(c.tV/1e6)})`)+`<br>critical section x = ${f(c.x*1e3)} mm, point ${c.pt}`:'','T1, T2, φ, Tm');
+  const pc=c?(c.pt==='A'?c.prA:c.prB):null,ss=c?(c.pt==='A'?c.s:0)/1e6:0,tt=c?(c.pt==='A'?c.tT:c.tT+c.tV)/1e6:0,hh=`√((${f(ss/2)})² + ${f(tt)}²)`;
+  h+=card('Principal stress σ1',pc?f(pc.s1/1e6):null,'MPa',pc?`σ1 = σ/2 + √((σ/2)² + τ²) = ${f(ss/2)} + ${hh}<br>at critical point ${c.pt}, x = ${f(c.x*1e3)} mm`:'','T1, T2, φ, Tm');
+  h+=card('Principal stress σ2',pc?f(pc.s2/1e6):null,'MPa',pc?`σ2 = σ/2 − √((σ/2)² + τ²) = ${f(ss/2)} − ${hh}`:'','T1, T2, φ, Tm');
+  h+=card('Max in-plane shear τmax',pc?f(pc.tm/1e6):null,'MPa',pc?`τmax = √((σ/2)² + τ²) = ${hh}<br>θp = ½·atan2(2τ, σ) = ${f(pc.th)}°`:'','T1, T2, φ, Tm');
   let de='';if(R.yr){const i=R.yr.indexOf(R.ymax);de=`δ = √(δv² + δh²) = √(${f(R.yv[i]*1e3)}² + ${f(R.yh[i]*1e3)}²), at x = ${f(R.xy*1e3)} mm`;}
   h+=card('Max deflection',R.yr?f(R.ymax*1e3):null,'mm',de,'T1, T2, φ, E');
   h+=card('Max angle of twist',R.th!==undefined?f(Math.abs(R.th)):null,'rad',R.th!==undefined?`θ = ΣTL/(JG) = (${f(p.Tm)}×${f(m.a)} + ${f(p.Tm-m.Tp)}×${f(m.L-m.a)}) / (${f(m.J)}×${f(p.G*1e9)}) = ${f(Math.abs(R.thd))}°`:'','Tm, T1, T2, G');
@@ -152,6 +157,8 @@ function calcs(p,m,R){
     h+=blk('Point A: outer fibre in the bending plane','σ = M/Z;  τ = T·d/(2J);  σvm,A = √(σ² + 3τ²)','Bending stress is largest here and transverse shear is zero. Von Mises combines the normal and shear stress.',`σ = ${f(c.M)} / ${f(m.Z)} = ${f(c.s/1e6)} MPa<br>τ = ${f(Math.abs(c.Tq))} × ${f(m.d)} / (2 × ${f(m.J)}) = ${f(c.tT/1e6)} MPa<br>σvm,A = √(${f(c.s/1e6)}² + 3 × ${f(c.tT/1e6)}²)`,`σvm,A = ${f(c.vmA/1e6)} MPa`);
     h+=blk('Point B: neutral axis','σ = 0;  τ = τT + τV;  σvm,B = √3·τ','Bending stress is zero here. Torsional and transverse shear are parallel, so they add on one side of the shaft.',`τ = ${f(c.tT/1e6)} + ${f(c.tV/1e6)} = ${f((c.tT+c.tV)/1e6)} MPa<br>σvm,B = √3 × ${f((c.tT+c.tV)/1e6)}`,`σvm,B = ${f(c.vmB/1e6)} MPa`);
     h+=blk('Governing (critical) section and point','σvm,max = max over x of max(σvm,A, σvm,B)','Checked at 400 stations and on both sides of the pulley. Assumptions: static loading, no axial force, no stress concentrations (keyways, shoulders), no fatigue, belt spans parallel, self-weight ignored.',`max(${f(c.vmA/1e6)}, ${f(c.vmB/1e6)}) at x = ${mm(c.x)}`,`σvm = ${f(R.vm/1e6)} MPa at point ${c.pt}, x = ${mm(c.x)}`);
+    const pA=c.prA,pB=c.prB,sA=c.s/1e6,tA=c.tT/1e6,tB=(c.tT+c.tV)/1e6;
+    h+=blk('Principal stresses and maximum shear (plane stress)','σ1,2 = σ/2 ± √((σ/2)² + τ²);  τmax = √((σ/2)² + τ²);  tan 2θp = 2τ/σ','The shaft surface is in plane stress (σ along the axis, shear τ, nothing in the other direction), so the third principal stress is zero. Point C, the compression fibre opposite A, has σ1 = −σ2 and σ2 = −σ1 of point A.',`Point A: σ1 = ${f(sA/2)} + √(${f(sA/2)}² + ${f(tA)}²),  σ2 = ${f(sA/2)} − √(${f(sA/2)}² + ${f(tA)}²)<br>Point B: σ1 = 0 + √(0² + ${f(tB)}²),  σ2 = 0 − √(0² + ${f(tB)}²)`,`A: σ1 = ${f(pA.s1/1e6)} MPa, σ2 = ${f(pA.s2/1e6)} MPa, τmax = ${f(pA.tm/1e6)} MPa, θp = ${f(pA.th)}°<br>B: σ1 = ${f(pB.s1/1e6)} MPa, σ2 = ${f(pB.s2/1e6)} MPa, τmax = ${f(pB.tm/1e6)} MPa, θp = ${f(pB.th)}°`);
     h+=p.Sy===null?need('Factor of safety','yield strength Sy'):blk('Factor of safety (von Mises)','FOS = Sy / σvm','Ratio of yield strength to the governing equivalent stress.',`FOS = ${f(p.Sy)} / ${f(R.vm/1e6)}`,`FOS = ${f(R.fos)}`)+blk('Factor of safety (Tresca check)','σ1 − σ3 = √(σ² + 4τ²) at A,  2(τT + τV) at B;  FOS = Sy / (σ1 − σ3)','A more conservative check than von Mises.',`FOS = ${f(p.Sy)} / ${f(R.tr/1e6)}`,`FOS (Tresca) = ${f(R.fosT)}`);
   }
   h+='<h3>I. Shaft deflection</h3>';
@@ -243,6 +250,9 @@ function cut(){
   if(Mr!==undefined&&Tx!==undefined){const s=Mr/m.Z,t=Math.abs(Tx)*m.d/(2*m.J),tv=4*Vs/(3*m.A),vA=Math.sqrt(s*s+3*t*t),vB=Math.sqrt(3)*(t+tv),v=Math.max(vA,vB);
     row('Von Mises, point A (outer fibre)','σvm = √(σ² + 3τ²)',`√(${f(s/1e6)}² + 3 × ${f(t/1e6)}²)`,f(vA/1e6)+' MPa');
     row('Von Mises, point B (neutral axis)','σvm = √3·(τT + τV)',`√3 × (${f(t/1e6)} + ${f(tv/1e6)})`,f(vB/1e6)+' MPa');
+    const qa=pr(s,t),qb=pr(0,t+tv);
+    row('Principal stresses, point A','σ1,2 = σ/2 ± √((σ/2)² + τ²)',`${f(s/2e6)} ± √(${f(s/2e6)}² + ${f(t/1e6)}²)`,`σ1 = ${f(qa.s1/1e6)} MPa, σ2 = ${f(qa.s2/1e6)} MPa; τmax = ${f(qa.tm/1e6)} MPa; θp = ${f(qa.th)}°`);
+    row('Principal stresses, point B','σ1,2 = ±τ  (σ = 0)',`± √(0² + ${f((t+tv)/1e6)}²)`,`σ1 = ${f(qb.s1/1e6)} MPa, σ2 = ${f(qb.s2/1e6)} MPa; τmax = ${f(qb.tm/1e6)} MPa; θp = ${f(qb.th)}°`);
     row('Critical point at this section','σvm = max(A, B)',`max(${f(vA/1e6)}, ${f(vB/1e6)})`,'point '+(vA>=vB?'A':'B')+', '+f(v/1e6)+' MPa');
     if(p.Sy!==null)row('Factor of safety','FOS = Sy / σvm',`${f(p.Sy)} / ${f(v/1e6)}`,v>0?f(p.Sy*1e6/v):'∞');
   }
@@ -268,6 +278,11 @@ function crit(p,m,R){
   t2+=q('Transverse shear','τV = 4V/(3A)','τV = 0',`4 × ${f(c.V)} / (3 × ${f(m.A)}) = ${MP(tV)}`);
   t2+=q('Total shear','A: τ = τT;  B: τ = τT + τV',`τ = ${MP(tT)}`,`${f(tT/1e6)} + ${f(tV/1e6)} = ${MP(tT+tV)}`);
   t2+=q('Von Mises','A: √(σ² + 3τ²);  B: √3·τ',`√(${f(s/1e6)}² + 3 × ${f(tT/1e6)}²) = ${MP(c.vmA)}`,`√3 × ${f((tT+tV)/1e6)} = ${MP(c.vmB)}`);
+  const pA=c.prA,pB=c.prB,sA=s/1e6,tA=tT/1e6,tB=(tT+tV)/1e6,w=(x,t)=>`√((${f(x/2)})² + ${f(t)}²)`;
+  t2+=q('Principal stress σ1','σ1 = σ/2 + √((σ/2)² + τ²)',`${f(sA/2)} + ${w(sA,tA)} = ${MP(pA.s1)}`,`0 + ${w(0,tB)} = ${MP(pB.s1)}`);
+  t2+=q('Principal stress σ2','σ2 = σ/2 − √((σ/2)² + τ²)',`${f(sA/2)} − ${w(sA,tA)} = ${MP(pA.s2)}`,`0 − ${w(0,tB)} = ${MP(pB.s2)}`);
+  t2+=q('Maximum shear stress','τmax = √((σ/2)² + τ²)',`${w(sA,tA)} = ${MP(pA.tm)}`,`${w(0,tB)} = ${MP(pB.tm)}`);
+  t2+=q('Principal angle','θp = ½·atan2(2τ, σ)',`½·atan2(2 × ${f(tA)}, ${f(sA)}) = ${f(pA.th)}°`,`½·atan2(2 × ${f(tB)}, 0) = ${f(pB.th)}°`);
   t2+=q('Factor of safety','FOS = Sy / σvm',sy?`${f(p.Sy)} / ${f(c.vmA/1e6)} = ${fo(c.vmA)}`:'enter Sy',sy?`${f(p.Sy)} / ${f(c.vmB/1e6)} = ${fo(c.vmB)}`:'enter Sy');
   const ph=p.phi*Math.PI/180,cx=160,cy=105,Rr=70,sn=Math.sin(ph),cs=Math.cos(ph);
   const dot=(x,y,n,k)=>`<circle cx="${x}" cy="${y}" r="6" fill="${k}"/>${T(x+(x>=cx?10:-10),y+4,n,x>=cx?'start':'end')}`;
