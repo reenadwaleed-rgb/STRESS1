@@ -277,6 +277,5 @@ function crit(p,m,R){
 
 IDS.concat(['rot']).forEach(k=>$(k).addEventListener('input',update));
 $('sx').addEventListener('input',cut);
-$('mat').addEventListener('change',()=>{const v=MAT[$('mat').value];if(v){$('E').value=v[1];$('G').value=v[2];$('Sy').value=v[3];}update();});
-['E','G','Sy'].forEach(k=>$(k).addEventListener('input',()=>{if($('mat').value&&$('mat').value!=='custom')$('mat').value='custom';update();}));
+$('mat').addEventListener('change',()=>{const v=MAT[$('mat').value];$('E').value=v?v[1]:'';$('G').value=v?v[2]:'';$('Sy').value=v?v[3]:'';$('matInfo').innerHTML=v?`<b>${v[0]}</b><br>E = ${v[1]} GPa &nbsp; G = ${v[2]} GPa &nbsp; Sy = ${v[3]} MPa`:'Select a material. E, G and yield strength are filled in automatically.';update();});
 update();
