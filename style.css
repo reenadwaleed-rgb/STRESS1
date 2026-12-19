@@ -47,3 +47,4 @@ th{background:var(--navy);color:#fff}
 .tw{overflow-x:auto}
 label.wide{grid-template-columns:1fr}
 .panel h3{color:var(--navy);margin:14px 0 6px;font-size:16px}
+.matinfo{background:var(--grey);border-left:4px solid var(--navy2);border-radius:3px;padding:8px 10px;margin:8px 0;font-size:14px}
