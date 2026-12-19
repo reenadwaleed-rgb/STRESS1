@@ -40,12 +40,11 @@
 <label class="wide">Material (alloy and temper)<select id="mat"><option value="">Select…</option>
 <optgroup label="Steel"><option value="steel-a36">ASTM A36 structural steel</option><option value="steel-1018">AISI 1018 cold-drawn steel</option><option value="steel-1045">AISI 1045 hot-rolled steel</option><option value="steel-4140">AISI 4140 annealed steel</option></optgroup>
 <optgroup label="Aluminum"><option value="al-6061t6">Aluminum 6061-T6</option><option value="al-6063t6">Aluminum 6063-T6</option><option value="al-5052h32">Aluminum 5052-H32</option><option value="al-2024t3">Aluminum 2024-T3</option><option value="al-7075t6">Aluminum 7075-T6</option></optgroup>
-<option value="custom">Custom (enter values)</option></select></label>
-<label>Young's modulus E<input id="E" type="number" step="any"><i>GPa</i></label>
-<label>Shear modulus G<input id="G" type="number" step="any"><i>GPa</i></label>
-<label>Yield strength Sy<input id="Sy" type="number" step="any"><i>MPa</i></label>
+</select></label>
+<input id="E" type="hidden"><input id="G" type="hidden"><input id="Sy" type="hidden">
+<div id="matInfo" class="matinfo">Select a material. E, G and yield strength are filled in automatically.</div>
 <label>Required FOS (optional)<input id="req" type="number" step="any"><i>–</i></label>
-<p class="muted">Each preset names the exact alloy and temper and fills typical handbook values for E, G and Sy. Verify against your material certificate. Blank required FOS means pass = FOS ≥ 1.</p></fieldset>
+<p class="muted">Young's modulus E, shear modulus G and yield strength Sy come from typical handbook values for the selected alloy and temper. Verify them against your material certificate. Blank required FOS means pass = FOS ≥ 1.</p></fieldset>
 </div>
 </section>
 <section id="dashS"><h2>Results dashboard</h2><div id="dash" class="cards"></div></section>
@@ -53,4 +52,11 @@
 <section id="fbdS" class="panel"><h2>Free body diagrams</h2><div id="fbd" class="grid2"></div></section>
 <section id="critS" class="panel"><h2>Critical sections and points</h2><div id="crit"></div></section>
 <section id="calcS"><h2>Calculations</h2><div id="calcs"></div></section>
-<section id="diagS" class="panel"><h2>Shear, moment, torque and deflection diagrams</h2><div class="grid2"><div id="g1"></div><div id="g2"></div><div id="g3"></div><div id="g4"></div><div
+<section id="diagS" class="panel"><h2>Shear, moment, torque and deflection diagrams</h2><div class="grid2"><div id="g1"></div><div id="g2"></div><div id="g3"></div><div id="g4"></div><div id="g5"></div><div id="g6"></div><div id="g7"></div></div></section>
+<section id="cutS" class="panel"><h2>Section cuts</h2>
+<label class="slider">Position x <input id="sx" type="range" min="0" max="400" step="1" value="100"> <b id="sxv"></b></label>
+<div id="cutOut"></div></section>
+</main>
+<script src="script.js"></script>
+</body>
+</html>
